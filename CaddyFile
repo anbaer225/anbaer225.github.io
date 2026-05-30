@@ -1,8 +1,12 @@
+# WARNING: Replace "yourdomain.example.com" with your actual domain.
+# WARNING: Replace "sk-your-token" below with your real API key,
+#          or use an environment variable: "Bearer {$OPENAI_API_KEY}"
+#          NEVER commit real API keys to version control.
 yourdomain.example.com {
 	reverse_proxy /v1/* https://api.openai.com {
 		header_up Host api.openai.com
 		header_up Authorization "{http.request.header.Authorization}"
-		header_up Authorization "Bearer sk-your-token"
+		header_up Authorization "Bearer {$OPENAI_API_KEY}"
 	}
 
 	file_server / {

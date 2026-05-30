@@ -2640,10 +2640,10 @@
             </div>
         </div>
     </div>
-    <link crossorigin="anonymous" href="//cdn.staticfile.org/github-markdown-css/5.2.0/github-markdown-light.min.css"
+    <link crossorigin="anonymous" href="https://cdn.staticfile.org/github-markdown-css/5.2.0/github-markdown-light.min.css"
         rel="stylesheet">
-    <link crossorigin="anonymous" href="//cdn.staticfile.org/notyf/3.10.0/notyf.min.css" rel="stylesheet">
-    <script crossorigin="anonymous" src="//cdn.staticfile.org/notyf/3.10.0/notyf.min.js"></script>
+    <link crossorigin="anonymous" href="https://cdn.staticfile.org/notyf/3.10.0/notyf.min.css" rel="stylesheet">
+    <script crossorigin="anonymous" src="https://cdn.staticfile.org/notyf/3.10.0/notyf.min.js"></script>
     <script>
         const registerSW = () => {
             if ("serviceWorker" in navigator) {
@@ -3501,12 +3501,12 @@
         };
         speechServiceEle.dispatchEvent(new Event("change"));
     </script>
-    <script crossorigin="anonymous" src="//cdn.staticfile.org/markdown-it/13.0.1/markdown-it.min.js"></script>
-    <script crossorigin="anonymous" src="//cdn.staticfile.org/highlight.js/11.8.0/highlight.min.js"></script>
-    <script crossorigin="anonymous" src="//cdn.staticfile.org/KaTeX/0.16.7/katex.min.js"></script>
-    <script crossorigin="anonymous" src="//npm.elemecdn.com/markdown-it-texmath@1.0.0/texmath.js"></script>
+    <script crossorigin="anonymous" src="https://cdn.staticfile.org/markdown-it/13.0.1/markdown-it.min.js"></script>
+    <script crossorigin="anonymous" src="https://cdn.staticfile.org/highlight.js/11.8.0/highlight.min.js"></script>
+    <script crossorigin="anonymous" src="https://cdn.staticfile.org/KaTeX/0.16.7/katex.min.js"></script>
+    <script crossorigin="anonymous" src="https://npm.elemecdn.com/markdown-it-texmath@1.0.0/texmath.js"></script>
     <script crossorigin="anonymous"
-        src="//npm.elemecdn.com/markdown-it-link-attributes@4.0.1/dist/markdown-it-link-attributes.min.js"></script>
+        src="https://npm.elemecdn.com/markdown-it-link-attributes@4.0.1/dist/markdown-it-link-attributes.min.js"></script>
     <script>
         const API_URL = "v1/chat/completions";
         let loading = false;
@@ -3688,6 +3688,7 @@
             availableStorage.textContent = Math.floor(remain / 1048576 * 100) / 100 + "MB";
         };
         const md = markdownit({
+            html: false, // explicitly disable HTML tags in source for security
             linkify: true, // 识别链接
             highlight: function (str, lang) { // markdown高亮
                 try {
@@ -3889,7 +3890,13 @@
             let avatar = document.createElement("div");
             avatar.className = "chatAvatar";
             if (ele.className === "response") avatar.classList.add((model && model.startsWith("gpt-4")) ? "gpt4Avatar" : "gpt3Avatar");
-            avatar.innerHTML = ele.className === "request" ? `<img src="${userAvatar}" />` : `<svg width="22" height="22"><use xlink:href="#aiIcon"></use></svg>`;
+            if (ele.className === "request") {
+                let img = document.createElement("img");
+                img.src = userAvatar;
+                avatar.appendChild(img);
+            } else {
+                avatar.innerHTML = `<svg width="22" height="22"><use xlink:href="#aiIcon"></use></svg>`;
+            }
             ele.appendChild(avatar);
             let realMd = document.createElement("div");
             realMd.className = ele.className === "request" ? "requestBody" : "markdown-body";
@@ -4680,10 +4687,12 @@
             }
         };
         let localSetKeys = ['modelVersion', 'APISelect', 'APIHost', 'APIKey', 'userAvatar', 'system', 'temp', 'top_p', 'convWidth0', 'convWidth1', 'textSpeed', 'enableCont', 'enableLongReply', 'existVoice', 'voiceTestText', 'azureRegion', 'azureKey', 'enableContVoice', 'enableAutoVoice', 'voiceRecLang', 'autoVoiceSendWord', 'autoVoiceStopWord', 'fullWindow', 'themeMode', 'autoThemeMode', 'customDarkTime', 'pinNav', 'voice0', 'voicePitch0', 'voiceVolume0', 'voiceRate0', 'azureRole0', 'azureStyle0', 'voice1', 'voicePitch1', 'voiceVolume1', 'voiceRate1', 'azureRole1', 'azureStyle1'];
+        const sensitiveKeys = ['APIKey', 'azureKey'];
         document.getElementById("exportSet").onclick = () => {
             let data = {}
             for (let i = 0; i < localSetKeys.length; i++) {
                 let key = localSetKeys[i];
+                if (sensitiveKeys.indexOf(key) !== -1) continue;
                 let val = localStorage.getItem(key);
                 if (val != void 0) data[key] = val;
             }
@@ -4816,6 +4825,9 @@
                     apiHost += "/";
                     apiHostEle.value = apiHost;
                 }
+                if (apiHost && apiHost.toLowerCase().startsWith("http://")) {
+                    notyf.error("警告：使用HTTP传输API密钥不安全，建议使用HTTPS！");
+                }
                 if (apiHost && apiSelects.indexOf(apiHost) === -1) appendApiOption();
                 localStorage.setItem("APIHost", apiHost);
             }
@@ -4835,10 +4847,18 @@
                     ele.children[0].src = userAvatar;
                 })
             }
+            const sanitizeAvatarURL = (url) => {
+                if (!url) return "";
+                let trimmed = url.trim().toLowerCase();
+                if (trimmed.startsWith("javascript:") || trimmed.startsWith("data:text")) return "";
+                return url;
+            }
             let localAvatar = localStorage.getItem("userAvatar");
-            userAvatar = setAvatarPre.src = setAvatar.value = localAvatar || setAvatar.getAttribute("value") || "https://cdn.jsdelivr.net/gh/xqdoo00o/chatgpt-web@master/avatar.jpg";
+            userAvatar = sanitizeAvatarURL(localAvatar) || setAvatar.getAttribute("value") || "https://cdn.jsdelivr.net/gh/xqdoo00o/chatgpt-web@master/avatar.jpg";
+            setAvatarPre.src = setAvatar.value = userAvatar;
             setAvatar.onchange = () => {
-                userAvatar = setAvatar.value;
+                userAvatar = sanitizeAvatarURL(setAvatar.value) || "https://cdn.jsdelivr.net/gh/xqdoo00o/chatgpt-web@master/avatar.jpg";
+                setAvatar.value = userAvatar;
                 localStorage.setItem("userAvatar", userAvatar);
                 updateAvatar();
             }
@@ -5966,10 +5986,10 @@
             }
         }
     </script>
-    <link crossorigin="anonymous" href="//cdn.staticfile.org/highlight.js/11.8.0/styles/github.min.css"
+    <link crossorigin="anonymous" href="https://cdn.staticfile.org/highlight.js/11.8.0/styles/github.min.css"
         rel="stylesheet">
-    <link crossorigin="anonymous" href="//cdn.staticfile.org/KaTeX/0.16.7/katex.min.css" rel="stylesheet">
-    <link crossorigin="anonymous" href="//npm.elemecdn.com/markdown-it-texmath@1.0.0/css/texmath.css" rel="stylesheet">
+    <link crossorigin="anonymous" href="https://cdn.staticfile.org/KaTeX/0.16.7/katex.min.css" rel="stylesheet">
+    <link crossorigin="anonymous" href="https://npm.elemecdn.com/markdown-it-texmath@1.0.0/css/texmath.css" rel="stylesheet">
     <script defer>
         const downRoleController = new AbortController();
         setTimeout(() => {
